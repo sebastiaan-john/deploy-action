@@ -35,6 +35,8 @@ jobs:
 
 GitHub OIDC authenticates the workflow. The runner signs each manifest locally. The Action deploys services in order, waiting for each to verify before starting the next. All services must belong to one project and environment. The optional HTTPS probe requires a successful response with the active job ID in `x-deploy-release`. A failed check stops the sequence. Earlier successful releases stay active.
 
+Add `"require": ["storage", "canary"]` to a service to require verified writable mounts and a healthy Docker health check. You can require either check alone. Missing evidence fails verification even if the host reports the service ready.
+
 Use `mode: preflight` before the build to check access and existing workloads without publishing. Omit digests for that step. Use `mode: report` with `status` to send build status. The `releases` output is a JSON array with service, release, job and skipped fields.
 
 See [action.yml](action.yml) for inputs and runtime versions.
