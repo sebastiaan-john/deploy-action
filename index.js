@@ -225,6 +225,7 @@ var service2 = z.strictObject({
   repository: repo,
   digest: digest.optional(),
   host: slug.optional(),
+  require: z.array(z.enum(["storage", "canary"])).optional(),
   verify: verification.optional()
 });
 var services = z.array(service2).min(1).max(50).superRefine((items, ctx) => {
@@ -283,10 +284,16 @@ async function running(call, item, release, expectedDigest, expectedJob) {
     release: id.nullable(),
     image: z.string().nullable(),
     running: z.int().nonnegative(),
-    total: z.int().nonnegative()
+    total: z.int().nonnegative(),
+    storage: z.string().optional(),
+    canary: z.string().optional()
   })));
   if (!verification.ok || !verification.release)
     throw Error("verification failed workload_checks");
+  if (item.require?.includes("storage") && verification.storage !== "verified")
+    throw Error("verification failed storage_unverified");
+  if (item.require?.includes("canary") && verification.canary !== "healthy")
+    throw Error("verification failed canary_unhealthy");
   if (verification.image !== item.repository + "@" + expectedDigest || !verification.running || verification.running !== verification.total || expectedJob && verification.release !== expectedJob)
     throw Error("verification failed unexpected_workload");
   const result = await deployment(call, item, release, verification.release);
